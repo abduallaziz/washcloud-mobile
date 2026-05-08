@@ -25,7 +25,7 @@ export default function LoginScreen() {
       })
       const data = await res.json()
 
-      if (!res.ok || !data.access_token) {
+      if (!res.ok || !data.token) {
         Alert.alert('خطأ', data.message || 'بيانات الدخول غير صحيحة')
         setLoading(false); return
       }
@@ -36,7 +36,7 @@ export default function LoginScreen() {
         tenant_name:  data.tenant_name || '',
         tenant_slug:  data.tenant_slug || '',
         branch_id:    data.user.branch_id,
-        access_token: data.access_token,
+        access_token: data.token,
         refresh_token: data.refresh_token,
       })
 
