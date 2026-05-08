@@ -7,6 +7,8 @@ export interface Session {
   tenant_name: string
   tenant_slug: string
   branch_id?: string
+  access_token: string   
+  refresh_token?: string
 }
 
 export async function saveSession(session: Session) {

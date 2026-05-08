@@ -1,72 +1,63 @@
 import { useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native'
 import { router } from 'expo-router'
-import { supabase } from '../../lib/supabase'
 import { saveSession } from '../../lib/session'
 
+const API = 'https://sefay-api-production.up.railway.app'
+
 export default function LoginScreen() {
-  const [slug,     setSlug]     = useState('')
-  const [username, setUsername] = useState('')
+  const [email,    setEmail]    = useState('')
   const [password, setPassword] = useState('')
   const [loading,  setLoading]  = useState(false)
 
   async function handleLogin() {
-    if (!slug || !username || !password) {
+    if (!email || !password) {
       Alert.alert('تنبيه', 'يرجى ملء جميع الحقول')
       return
     }
     setLoading(true)
 
-    const { data: tenant } = await supabase
-      .from('tenants').select('id,name,slug')
-      .eq('slug', slug.trim().toLowerCase()).single()
+    try {
+      const res = await fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+      })
+      const data = await res.json()
 
-    if (!tenant) {
-      Alert.alert('خطأ', 'المغسلة غير موجودة')
-      setLoading(false); return
+      if (!res.ok || !data.access_token) {
+        Alert.alert('خطأ', data.message || 'بيانات الدخول غير صحيحة')
+        setLoading(false); return
+      }
+
+      await saveSession({
+        user:         data.user,
+        tenant_id:    data.user.tenant_id,
+        tenant_name:  data.tenant_name || '',
+        tenant_slug:  data.tenant_slug || '',
+        branch_id:    data.user.branch_id,
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+      })
+
+      router.replace('/(tabs)/dashboard')
+    } catch (e) {
+      Alert.alert('خطأ', 'تعذر الاتصال بالخادم')
     }
-
-    const { data: user } = await supabase
-      .from('users').select('*')
-      .eq('tenant_id', tenant.id)
-      .eq('username', username.trim())
-      .eq('active', true).single()
-
-    if (!user || user.password_hash !== password) {
-      Alert.alert('خطأ', 'بيانات الدخول غير صحيحة')
-      setLoading(false); return
-    }
-
-    await saveSession({
-      user,
-      tenant_id:   tenant.id,
-      tenant_name: tenant.name,
-      tenant_slug: tenant.slug,
-      branch_id:   user.branch_id,
-    })
-
-    router.replace('/(tabs)/dashboard')
     setLoading(false)
   }
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>🚗 WashCloud</Text>
+      <Text style={styles.title}>☁️ Sefay</Text>
       <TextInput
         style={styles.input}
-        placeholder="اسم المغسلة (slug)"
-        value={slug}
-        onChangeText={setSlug}
+        placeholder="البريد الإلكتروني"
+        value={email}
+        onChangeText={setEmail}
         placeholderTextColor="#5a7a9a"
         autoCapitalize="none"
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="اسم المستخدم"
-        value={username}
-        onChangeText={setUsername}
-        placeholderTextColor="#5a7a9a"
-        autoCapitalize="none"
+        keyboardType="email-address"
       />
       <TextInput
         style={styles.input}
